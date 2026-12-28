@@ -12,24 +12,39 @@
     .sheet-table { border-collapse: collapse; width: 100%; }
     .sheet-table th, .sheet-table td { border: 1px solid #334155; padding: 4px 6px; vertical-align: middle; }
     .act-col { min-width: 170px; width: 175px; vertical-align: top; }
-    .plan-col { min-width: 220px; vertical-align: top; }
+    .plan-col { min-width: 680px; vertical-align: top; }
     .plan-ch-col { width: 68px; min-width: 60px; vertical-align: middle; }
     .desc-textarea, .plan-textarea {
       width: 100%;
-      min-height: 28px;
+      min-height: 34px;
       resize: none;
       overflow: hidden;
       line-height: 1.3;
       white-space: pre-wrap;
       word-break: break-word;
       background: transparent;
-      border: 1px solid transparent;
+      border: 1px solid #cbd5e1;
       border-radius: 4px;
-      padding: 3px 4px;
+      padding: 4px 6px;
       font-size: 12px;
       display: block;
     }
+    .desc-textarea { border-color: transparent; padding: 3px 4px; min-height: 28px; }
     .desc-textarea:focus, .plan-textarea:focus { outline: none; border-color: #2563eb; background: #fff; }
+    .plan-grid {
+      display: grid;
+      grid-template-columns: minmax(120px, 0.9fr) minmax(200px, 1.6fr) minmax(130px, 1fr) minmax(150px, 1.1fr);
+      gap: 6px;
+      align-items: start;
+    }
+    .plan-field-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #475569;
+      margin-bottom: 2px;
+      letter-spacing: 0.02em;
+    }
     input[type="date"] {
       width: 100%;
       min-width: 0;
@@ -711,7 +726,7 @@
       const row = state.planning.find(r => r.id === rowId);
       if (!row) return;
       if (!row.entries) row.entries = {};
-      if (!row.entries[classId]) row.entries[classId] = { content: '', ch: '' };
+      if (!row.entries[classId]) row.entries[classId] = { bncc: '', content: '', materials: '', activities: '', ch: '' };
       row.entries[classId][field] = value;
       saveState();
       if (field === 'ch') updatePlanningTotals();
@@ -750,9 +765,26 @@
             <input type="date" value="${escapeAttr(row.date || '')}" onclick="openPickerSafe(this)" onchange="updatePlanningDate('${row.id}',this.value)" />
           </td>`;
         state.classes.forEach(cls => {
-          const ent = row.entries?.[cls.id] || { content: '', ch: '' };
-          rows += `<td class="plan-col p-1">
-              <textarea class="plan-textarea" rows="1" placeholder="Conteúdo da aula..." oninput="autoResize(this); updatePlanningEntry('${row.id}','${cls.id}','content',this.value)">${escapeHtml(ent.content || '')}</textarea>
+          const ent = row.entries?.[cls.id] || { bncc: '', content: '', materials: '', activities: '', ch: '' };
+          rows += `<td class="plan-col p-1.5">
+              <div class="plan-grid">
+                <div>
+                  <div class="plan-field-label">BNCC</div>
+                  <textarea class="plan-textarea" rows="1" placeholder="Código / habilidade..." oninput="autoResize(this); updatePlanningEntry('${row.id}','${cls.id}','bncc',this.value)">${escapeHtml(ent.bncc || '')}</textarea>
+                </div>
+                <div>
+                  <div class="plan-field-label">Conteúdo</div>
+                  <textarea class="plan-textarea" rows="1" placeholder="Conteúdo da aula..." oninput="autoResize(this); updatePlanningEntry('${row.id}','${cls.id}','content',this.value)">${escapeHtml(ent.content || '')}</textarea>
+                </div>
+                <div>
+                  <div class="plan-field-label">Materiais</div>
+                  <textarea class="plan-textarea" rows="1" placeholder="Recursos / materiais..." oninput="autoResize(this); updatePlanningEntry('${row.id}','${cls.id}','materials',this.value)">${escapeHtml(ent.materials || '')}</textarea>
+                </div>
+                <div>
+                  <div class="plan-field-label">Atividades</div>
+                  <textarea class="plan-textarea" rows="1" placeholder="Atividades propostas..." oninput="autoResize(this); updatePlanningEntry('${row.id}','${cls.id}','activities',this.value)">${escapeHtml(ent.activities || '')}</textarea>
+                </div>
+              </div>
             </td>
             <td class="plan-ch-col p-1">
               <input type="number" step="0.5" min="0" value="${escapeAttr(ent.ch || '')}" placeholder="0" oninput="updatePlanningEntry('${row.id}','${cls.id}','ch',this.value)" class="w-full text-center outline-none bg-transparent text-xs font-semibold" />
@@ -1218,13 +1250,14 @@
 
     function exportCSV() {
       if (activeUnit === 'planning') {
-        const headers = ['Data', ...state.classes.flatMap(c => [c.name, 'C.h.'])];
+        const headers = ['Data', ...state.classes.flatMap(c => [c.name + ' - BNCC', c.name + ' - Conteúdo', c.name + ' - Materiais', c.name + ' - Atividades', 'C.h.'])];
         const lines = [headers.join(';')];
         (state.planning || []).forEach(row => {
           const cols = [row.date || ''];
           state.classes.forEach(c => {
-            const ent = row.entries?.[c.id] || { content: '', ch: '' };
-            cols.push(String(ent.content || '').replace(/[\r\n;]+/g, ' '), ent.ch || '');
+            const ent = row.entries?.[c.id] || { bncc: '', content: '', materials: '', activities: '', ch: '' };
+            const clean = v => String(v || '').replace(/[\r\n;]+/g, ' ');
+            cols.push(clean(ent.bncc), clean(ent.content), clean(ent.materials), clean(ent.activities), ent.ch || '');
           });
           lines.push(cols.join(';'));
         });
@@ -1262,8 +1295,8 @@
           ...acts,
           stats.points,
           fmt(stats.av1),
-          stUnit.av2 !== '' ? fmt(stats.av2) : '',
-          stUnit.av3 !== '' ? fmt(stats.av3) : '',
+          stUnit.av2 !== '' ? fmt(stUnit.av2) : '',
+          stUnit.av3 !== '' ? fmt(stUnit.av3) : '',
           fmt(stats.media)
         ].join(';'));
       });
