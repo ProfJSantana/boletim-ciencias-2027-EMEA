@@ -250,11 +250,11 @@
       <div class="space-y-3 text-xs">
         <div>
           <label class="block text-slate-300 mb-1">Project URL</label>
-          <input id="sbUrl" type="text" placeholder="https://wfkzlfvzbpfkfjcsqqum.supabase.co" class="w-full rounded bg-slate-900 border border-slate-600 px-2.5 py-2 text-white" />
+          <input id="sbUrl" type="text" placeholder="https://SEU-NOVO-PROJETO.supabase.co" class="w-full rounded bg-slate-900 border border-slate-600 px-2.5 py-2 text-white" />
         </div>
         <div>
           <label class="block text-slate-300 mb-1">Anon / Publishable Key</label>
-          <input id="sbKey" type="password" placeholder="Cole sua chave pública do Supabase" class="w-full rounded bg-slate-900 border border-slate-600 px-2.5 py-2 text-white" />
+          <input id="sbKey" type="password" placeholder="Cole sua chave pública do novo projeto" class="w-full rounded bg-slate-900 border border-slate-600 px-2.5 py-2 text-white" />
         </div>
         <div>
           <label class="block text-slate-300 mb-1">Chave do Boletim (ex: escola2-2027)</label>
@@ -276,7 +276,7 @@
 
   <script>
     const STORAGE_KEY = 'boletim_ciencias_2027_escola2_v1';
-    const SUPABASE_CFG_KEY = 'boletim_supabase_cfg';
+    const SUPABASE_CFG_KEY = 'boletim_supabase_cfg_escola2';
 
     const DEFAULT_SCALE = [
       { label: 'Não fez', value: 0, color: '#fee2e2', text: '#991b1b' },
@@ -1425,7 +1425,12 @@
     }
 
     function openCloudModal() {
-      const cfg = getSupabaseConfig() || { url: 'https://wfkzlfvzbpfkfjcsqqum.supabase.co', anonKey: '', chave: 'escola2-2027', autoSync: true };
+      const cfg = getSupabaseConfig() || {
+        url: 'https://SEU-NOVO-PROJETO.supabase.co',
+        anonKey: '',
+        chave: 'escola2-2027',
+        autoSync: true
+      };
       document.getElementById('sbUrl').value = cfg.url || '';
       document.getElementById('sbKey').value = cfg.anonKey || '';
       document.getElementById('sbChave').value = cfg.chave || 'escola2-2027';
