@@ -12,8 +12,9 @@
     .sheet-table { border-collapse: collapse; width: 100%; }
     .sheet-table th, .sheet-table td { border: 1px solid #334155; padding: 4px 6px; vertical-align: middle; }
     .act-col { min-width: 170px; width: 175px; vertical-align: top; }
-    .plan-col { min-width: 680px; vertical-align: top; }
-    .plan-ch-col { width: 68px; min-width: 60px; vertical-align: middle; }
+    .plan-class-col { width: 135px; min-width: 120px; vertical-align: middle; font-weight: 700; }
+    .plan-col { min-width: 640px; vertical-align: top; }
+    .plan-ch-col { width: 76px; min-width: 66px; vertical-align: middle; }
     .desc-textarea, .plan-textarea {
       width: 100%;
       min-height: 34px;
@@ -750,23 +751,28 @@
       const tbody = document.getElementById('tableBody');
       const tfoot = document.getElementById('tableFoot');
 
-      let h = `<tr class="bg-slate-200"><th class="w-32 text-center italic">Data</th>`;
-      state.classes.forEach(cls => {
-        h += `<th class="plan-col text-center uppercase">${escapeHtml(cls.name)}</th>
-              <th class="plan-ch-col text-center">C.h.</th>`;
-      });
-      h += `<th class="no-print w-10 text-center text-xs"></th></tr>`;
-      thead.innerHTML = h;
+      thead.innerHTML = `<tr class="bg-slate-200">
+        <th class="w-32 text-center italic">Data</th>
+        <th class="plan-class-col text-center">Turma</th>
+        <th class="plan-col text-center">Planejamento (BNCC • Conteúdo • Materiais • Atividades)</th>
+        <th class="plan-ch-col text-center">C.h.</th>
+        <th class="no-print w-10 text-center text-xs"></th>
+      </tr>`;
 
+      const classCount = Math.max(1, state.classes.length);
       let rows = '';
-      state.planning.forEach(row => {
-        rows += `<tr>
-          <td class="p-1">
-            <input type="date" value="${escapeAttr(row.date || '')}" onclick="openPickerSafe(this)" onchange="updatePlanningDate('${row.id}',this.value)" />
-          </td>`;
-        state.classes.forEach(cls => {
+      state.planning.forEach((row, rIdx) => {
+        const dayBg = rIdx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white';
+        state.classes.forEach((cls, cIdx) => {
           const ent = row.entries?.[cls.id] || { bncc: '', content: '', materials: '', activities: '', ch: '' };
-          rows += `<td class="plan-col p-1.5">
+          rows += `<tr class="${dayBg}">`;
+          if (cIdx === 0) {
+            rows += `<td rowspan="${classCount}" class="p-1.5 align-middle bg-slate-50">
+              <input type="date" value="${escapeAttr(row.date || '')}" onclick="openPickerSafe(this)" onchange="updatePlanningDate('${row.id}',this.value)" />
+            </td>`;
+          }
+          rows += `<td class="plan-class-col text-center uppercase text-xs bg-slate-100/80">${escapeHtml(cls.name)}</td>
+            <td class="plan-col p-1.5">
               <div class="plan-grid">
                 <div>
                   <div class="plan-field-label">BNCC</div>
@@ -789,20 +795,26 @@
             <td class="plan-ch-col p-1">
               <input type="number" step="0.5" min="0" value="${escapeAttr(ent.ch || '')}" placeholder="0" oninput="updatePlanningEntry('${row.id}','${cls.id}','ch',this.value)" class="w-full text-center outline-none bg-transparent text-xs font-semibold" />
             </td>`;
+          if (cIdx === 0) {
+            rows += `<td rowspan="${classCount}" class="no-print text-center align-middle bg-slate-50">
+              <button onclick="removePlanningRow('${row.id}')" class="text-red-500 hover:text-red-700 font-bold" title="Excluir data">×</button>
+            </td>`;
+          }
+          rows += `</tr>`;
         });
-        rows += `<td class="no-print text-center">
-            <button onclick="removePlanningRow('${row.id}')" class="text-red-500 hover:text-red-700 font-bold" title="Excluir linha">×</button>
-          </td>
-        </tr>`;
       });
       tbody.innerHTML = rows;
 
-      let foot = `<tr class="bg-slate-100 font-bold text-xs"><td class="text-center">Total C.h.</td>`;
-      state.classes.forEach(cls => {
-        foot += `<td class="text-right text-slate-500 pr-2">Total ${escapeHtml(cls.name)}:</td>
-                 <td class="text-center" id="plan_total_${cls.id}">0h</td>`;
+      let foot = '';
+      state.classes.forEach((cls, idx) => {
+        foot += `<tr class="bg-slate-100 font-bold text-xs">
+          ${idx === 0 ? `<td rowspan="${classCount}" class="text-center align-middle">Total C.h.</td>` : ''}
+          <td class="text-center uppercase">${escapeHtml(cls.name)}</td>
+          <td class="text-right text-slate-500 pr-2">Total ${escapeHtml(cls.name)}:</td>
+          <td class="text-center" id="plan_total_${cls.id}">0h</td>
+          ${idx === 0 ? `<td rowspan="${classCount}" class="no-print"></td>` : ''}
+        </tr>`;
       });
-      foot += `<td class="no-print"></td></tr>`;
       tfoot.innerHTML = foot;
 
       document.querySelectorAll('.plan-textarea').forEach(autoResize);
@@ -879,7 +891,7 @@
         btnAddPlanRow.classList.remove('hidden');
         sheetTitle.textContent = 'PLANEJAMENTO DIÁRIO';
         renderPlanningTable();
-        legend.innerHTML = `<span class="text-slate-600">Dica: clique em <strong>+ Nova Data</strong> para adicionar dias ou em <strong>+ Turma</strong> no topo para incluir novas colunas de turmas.</span>`;
+        legend.innerHTML = `<span class="text-slate-600">Dica: clique em <strong>+ Nova Data</strong> para adicionar dias ou em <strong>+ Turma</strong> no topo para incluir novas turmas na mesma data.</span>`;
       } else if (activeUnit === 'final') {
         tfoot.innerHTML = '';
         unitControlsBox.classList.add('hidden');
@@ -1250,16 +1262,14 @@
 
     function exportCSV() {
       if (activeUnit === 'planning') {
-        const headers = ['Data', ...state.classes.flatMap(c => [c.name + ' - BNCC', c.name + ' - Conteúdo', c.name + ' - Materiais', c.name + ' - Atividades', 'C.h.'])];
+        const headers = ['Data', 'Turma', 'BNCC', 'Conteúdo', 'Materiais', 'Atividades', 'C.h.'];
         const lines = [headers.join(';')];
         (state.planning || []).forEach(row => {
-          const cols = [row.date || ''];
           state.classes.forEach(c => {
             const ent = row.entries?.[c.id] || { bncc: '', content: '', materials: '', activities: '', ch: '' };
             const clean = v => String(v || '').replace(/[\r\n;]+/g, ' ');
-            cols.push(clean(ent.bncc), clean(ent.content), clean(ent.materials), clean(ent.activities), ent.ch || '');
+            lines.push([row.date || '', c.name, clean(ent.bncc), clean(ent.content), clean(ent.materials), clean(ent.activities), ent.ch || ''].join(';'));
           });
-          lines.push(cols.join(';'));
         });
         downloadBlob('\uFEFF' + lines.join('\n'), 'planejamento_diario_escola2.csv', 'text/csv;charset=utf-8;');
         return;
@@ -1482,3 +1492,4 @@
   </script>
 </body>
 </html>
+    
